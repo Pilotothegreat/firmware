@@ -14,13 +14,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.13"
       - name: Install PlatformIO
         run: pip install platformio
       - name: Build firmware
         run: pio run -e seeedstudio-xiao-esp32c6
+      - name: Check firmware fits XIAO flash
+        run: |
+          python - <<'PY'
+          import csv
+          from pathlib import Path
+
+          app_size = Path(".pio/build/seeedstudio-xiao-esp32c6/firmware.bin").stat().st_size
+          with open("custom_4Mb_full.csv", newline="") as partitions:
+              app_partition_size = next(
+                  int(row[4].strip(), 0)
+                  for row in csv.reader(partitions)
+                  if row and row[0].strip() == "factory"
+              )
+          if app_size > app_partition_size:
+              raise SystemExit(
+                  f"Firmware is {app_size} bytes, exceeding the "
+                  f"{app_partition_size}-byte factory partition"
+              )
+          print(f"Firmware fits the {app_partition_size}-byte factory partition")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: Bruce-seeedstudio-xiao-esp32c6

@@ -1,3 +1,4 @@
+#include "core/powerSave.h"
 #include <interface.h>
 
 void _setup_gpio() {
